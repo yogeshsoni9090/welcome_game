@@ -18,12 +18,12 @@ import {
 import { Avatar, VipBadge } from '@/components/ui/Avatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { ROOM_WITH_HOST_SELECT } from '@/lib/room-queries';
+import { getDiscoveryAccessState, ROOM_WITH_HOST_SELECT } from '@/lib/room-queries';
 import { formatCoins } from '@/lib/utils';
 import type { Profile, Room } from '@/types/database';
 
 export function HomePage() {
-  const { user, profile, wallet } = useAuth();
+  const { user, profile, wallet, loading: authLoading } = useAuth();
   const [search, setSearch] = useState('');
   const [rooms, setRooms] = useState<Room[]>([]);
   const [onlineUsers, setOnlineUsers] = useState<Profile[]>([]);
@@ -31,12 +31,28 @@ export function HomePage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const navigate = useNavigate();
 
+  const discoveryState = getDiscoveryAccessState({
+    isSupabaseConfigured,
+    authLoading,
+    userId: user?.id,
+  });
+
   useEffect(() => {
-    if (!isSupabaseConfigured) {
+    if (discoveryState === 'loading') {
+      setLoading(true);
+      return;
+    }
+    if (discoveryState !== 'ready') {
+      setRooms([]);
+      setOnlineUsers([]);
+      setLoadError(null);
       setLoading(false);
       return;
     }
+
+    let cancelled = false;
     const fetchDashboard = async () => {
+      setLoading(true);
       setLoadError(null);
       const [roomsRes, usersRes] = await Promise.all([
         supabase
@@ -53,6 +69,7 @@ export function HomePage() {
           .eq('status', 'online')
           .limit(12),
       ]);
+      if (cancelled) return;
       if (roomsRes.error) {
         setLoadError(`Failed to load live rooms: ${roomsRes.error.message}`);
       } else if (roomsRes.data) {
@@ -66,7 +83,10 @@ export function HomePage() {
       setLoading(false);
     };
     fetchDashboard();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [discoveryState]);
 
   const totalCoins = (wallet?.free_coins ?? 0) + (wallet?.paid_coins ?? 0);
   const filteredRooms = search.trim()
@@ -191,6 +211,20 @@ export function HomePage() {
               <div key={i} className="h-44 rounded-3xl bg-obsidian-900/60 border border-white/5 animate-pulse" />
             ))}
           </div>
+        ) : discoveryState === 'requires_auth' ? (
+          <div className="rounded-3xl p-8 glass-card border border-brand-violet/25 text-center space-y-3">
+            <Lock className="w-10 h-10 text-brand-cyan mx-auto opacity-90" />
+            <h3 className="font-display text-lg font-semibold">Sign In to Explore Rooms</h3>
+            <p className="text-sm text-slate-400 max-w-md mx-auto">
+              Sign in or create an account to browse live 12-seat voice rooms, chat with friends, and join audio arenas.
+            </p>
+            <Link
+              to="/auth"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-gradient text-sm font-semibold shadow-glow"
+            >
+              Sign In to Explore Rooms <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         ) : filteredRooms.length === 0 ? (
           <div className="rounded-3xl p-8 glass-card border border-white/10 text-center space-y-3">
             <Radio className="w-10 h-10 text-brand-violet mx-auto opacity-80" />
@@ -257,7 +291,14 @@ export function HomePage() {
       {/* Online Users Strip */}
       <section className="space-y-3">
         <h2 className="font-display text-lg font-bold">Online Players</h2>
-        {onlineUsers.length === 0 ? (
+        {discoveryState === 'requires_auth' ? (
+          <div className="rounded-2xl p-4 glass-card border border-white/5 text-xs text-slate-400 flex items-center justify-between gap-3">
+            <span>Sign in to see online players and connect with friends.</span>
+            <Link to="/auth" className="text-brand-cyan font-semibold hover:underline shrink-0">
+              Sign In
+            </Link>
+          </div>
+        ) : onlineUsers.length === 0 ? (
           <div className="rounded-2xl p-4 glass-card border border-white/5 text-xs text-slate-400">
             Online players will appear here in real time once Supabase is connected and users are active.
           </div>

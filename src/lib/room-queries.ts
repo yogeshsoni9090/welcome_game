@@ -73,3 +73,21 @@ export function canConnectToVoiceRoom(input: VoiceConnectGuardInput): VoiceConne
 
   return { allowed: true };
 }
+
+export type DiscoveryAccessState = 'loading' | 'unconfigured' | 'requires_auth' | 'ready';
+
+/**
+ * Gates room/player discovery queries until auth state is resolved and an
+ * authenticated session exists. Prevents unauthenticated guest requests from
+ * hitting authenticated-only database policies or tables.
+ */
+export function getDiscoveryAccessState(input: {
+  isSupabaseConfigured: boolean;
+  authLoading: boolean;
+  userId: string | null | undefined;
+}): DiscoveryAccessState {
+  if (!input.isSupabaseConfigured) return 'unconfigured';
+  if (input.authLoading) return 'loading';
+  if (!input.userId) return 'requires_auth';
+  return 'ready';
+}

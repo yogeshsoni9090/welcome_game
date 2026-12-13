@@ -14,6 +14,7 @@
    - `supabase/migrations/0009_fix_speaker_promotion_atomic.sql`
    - `supabase/migrations/0010_fix_service_role_room_lookup_and_grants.sql`
    - `supabase/migrations/0011_fix_password_room_admission.sql`
+   - `supabase/migrations/0012_fix_rooms_rls_anon_access.sql`
 3. Install the Supabase CLI and log in:
    ```bash
    npm install -g supabase

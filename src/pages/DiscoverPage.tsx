@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, Users, Lock, PlusCircle, Compass } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { ROOM_WITH_HOST_SELECT } from '@/lib/room-queries';
+import { getDiscoveryAccessState, ROOM_WITH_HOST_SELECT } from '@/lib/room-queries';
 import type { Room, RoomCategory } from '@/types/database';
 
 const CATEGORIES: { id: 'all' | RoomCategory; label: string }[] = [
@@ -17,6 +18,7 @@ const CATEGORIES: { id: 'all' | RoomCategory; label: string }[] = [
 ];
 
 export function DiscoverPage() {
+  const { user, loading: authLoading } = useAuth();
   const [params] = useSearchParams();
   const [category, setCategory] = useState<'all' | RoomCategory>('all');
   const [query, setQuery] = useState(params.get('q') || '');
@@ -24,11 +26,25 @@ export function DiscoverPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const discoveryState = getDiscoveryAccessState({
+    isSupabaseConfigured,
+    authLoading,
+    userId: user?.id,
+  });
+
   useEffect(() => {
-    if (!isSupabaseConfigured) {
+    if (discoveryState === 'loading') {
+      setLoading(true);
+      return;
+    }
+    if (discoveryState !== 'ready') {
+      setRooms([]);
+      setLoadError(null);
       setLoading(false);
       return;
     }
+
+    let cancelled = false;
     const load = async () => {
       setLoading(true);
       setLoadError(null);
@@ -40,6 +56,7 @@ export function DiscoverPage() {
         .order('participant_count', { ascending: false });
       if (category !== 'all') req = req.eq('category', category);
       const { data, error } = await req;
+      if (cancelled) return;
       if (error) {
         setLoadError(`Failed to load rooms: ${error.message}`);
         setRooms([]);
@@ -49,7 +66,10 @@ export function DiscoverPage() {
       setLoading(false);
     };
     load();
-  }, [category]);
+    return () => {
+      cancelled = true;
+    };
+  }, [category, discoveryState]);
 
   const filtered = query.trim()
     ? rooms.filter((r) => r.title.toLowerCase().includes(query.toLowerCase()) || r.description.toLowerCase().includes(query.toLowerCase()))
@@ -109,6 +129,20 @@ export function DiscoverPage() {
           {[1, 2, 3].map((n) => (
             <div key={n} className="h-40 rounded-3xl bg-obsidian-900/60 border border-white/5 animate-pulse" />
           ))}
+        </div>
+      ) : discoveryState === 'requires_auth' ? (
+        <div className="rounded-3xl p-10 glass-card border border-brand-violet/25 text-center space-y-3">
+          <Lock className="w-10 h-10 text-brand-cyan mx-auto opacity-90" />
+          <p className="font-display font-semibold text-lg">Sign In to Explore Rooms</p>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
+            Create an account or sign in to browse live public &amp; password-protected voice rooms.
+          </p>
+          <Link
+            to="/auth"
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-brand-gradient text-xs font-semibold text-white shadow-glow"
+          >
+            Sign In to Explore Rooms
+          </Link>
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-3xl p-10 glass-card border border-white/10 text-center space-y-2">

@@ -4,6 +4,7 @@ import {
   ROOM_PARTICIPANTS_SELECT,
   ROOM_WITH_HOST_SELECT,
   canConnectToVoiceRoom,
+  getDiscoveryAccessState,
 } from './room-queries';
 
 describe('Room & profile explicit PostgREST relationship hints', () => {
@@ -89,5 +90,47 @@ describe('Fail-closed VoiceRoomPage LiveKit connection guard', () => {
         requiresRoomEntryGate: false,
       }),
     ).toEqual({ allowed: true });
+  });
+});
+
+describe('Room discovery authentication gating (HomePage & DiscoverPage)', () => {
+  it('returns unconfigured when Supabase env vars are missing', () => {
+    expect(
+      getDiscoveryAccessState({
+        isSupabaseConfigured: false,
+        authLoading: false,
+        userId: null,
+      }),
+    ).toBe('unconfigured');
+  });
+
+  it('waits in loading state while initial session lookup is in progress', () => {
+    expect(
+      getDiscoveryAccessState({
+        isSupabaseConfigured: true,
+        authLoading: true,
+        userId: null,
+      }),
+    ).toBe('loading');
+  });
+
+  it('requires authentication for logged-out guests instead of querying rooms', () => {
+    expect(
+      getDiscoveryAccessState({
+        isSupabaseConfigured: true,
+        authLoading: false,
+        userId: null,
+      }),
+    ).toBe('requires_auth');
+  });
+
+  it('allows room queries when backend is configured and user is authenticated', () => {
+    expect(
+      getDiscoveryAccessState({
+        isSupabaseConfigured: true,
+        authLoading: false,
+        userId: 'user-123',
+      }),
+    ).toBe('ready');
   });
 });

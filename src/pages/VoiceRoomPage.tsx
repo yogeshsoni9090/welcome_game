@@ -54,7 +54,7 @@ const REPORT_CATEGORY_OPTIONS: { value: ReportCategory; label: string }[] = [
 export function VoiceRoomPage() {
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
-  const { user, profile, wallet, isAdmin, refreshWallet } = useAuth();
+  const { user, profile, wallet, isAdmin, loading: authLoading, refreshWallet } = useAuth();
   const { pushToast } = useToast();
 
   const [room, setRoom] = useState<Room | null>(null);
@@ -231,6 +231,19 @@ export function VoiceRoomPage() {
       setRoomLoading(false);
       return;
     }
+    if (authLoading) {
+      setRoomLoading(true);
+      return;
+    }
+    if (!user) {
+      setRoom(null);
+      setParticipants([]);
+      setMessages([]);
+      setRoomLoadError(null);
+      setRoomLoading(false);
+      cleanupLiveKit();
+      return;
+    }
     setRoomLoading(true);
     setRoomLoadError(null);
     setRoom(null);
@@ -261,7 +274,7 @@ export function VoiceRoomPage() {
       supabase.removeChannel(channel);
       cleanupLiveKit();
     };
-  }, [roomId, loadRoom, cleanupLiveKit]);
+  }, [roomId, authLoading, user, loadRoom, cleanupLiveKit]);
 
   const isHost = Boolean(user && room && room.host_id === user.id);
   const myParticipant = participants.find((p) => p.user_id === user?.id);
@@ -706,6 +719,40 @@ export function VoiceRoomPage() {
           <Radio className="w-8 h-8 text-brand-violet mx-auto animate-pulse" />
           <h1 className="font-display text-lg font-bold">Loading Voice Room…</h1>
           <p className="text-xs text-slate-400">Verifying room metadata and access permissions.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authLoading && !user && isSupabaseConfigured) {
+    return (
+      <div className="max-w-md mx-auto py-12">
+        <div className="glass-card rounded-3xl p-6 sm:p-8 border border-brand-violet/30 space-y-5 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-brand-violet/15 border border-brand-violet/30 flex items-center justify-center mx-auto">
+            <Lock className="w-7 h-7 text-brand-cyan" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="font-display text-xl font-bold">Sign In to Explore Rooms</h1>
+            <p className="text-xs text-slate-400">
+              Sign in or create an account to view participants and join live voice rooms.
+            </p>
+          </div>
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="flex-1 py-3 rounded-xl bg-obsidian-900 border border-white/10 text-xs font-semibold text-slate-300 hover:text-white"
+            >
+              Back Home
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/auth')}
+              className="flex-1 py-3 rounded-xl bg-brand-gradient text-xs font-semibold text-white shadow-glow"
+            >
+              Sign In
+            </button>
+          </div>
         </div>
       </div>
     );
