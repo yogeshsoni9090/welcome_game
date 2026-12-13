@@ -1,0 +1,25 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="wg-bg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171b2b"/>
+      <stop offset="100%" stop-color="#07080d"/>
+    </linearGradient>
+    <linearGradient id="wg-primary" x1="36" y1="40" x2="220" y2="216" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c5cff"/>
+      <stop offset="50%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="wg-gold" x1="90" y1="60" x2="166" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#wg-bg)" stroke="url(#wg-primary)" stroke-width="6"/>
+  <!-- Stylized Gaming Crown / Sound Wave Crest -->
+  <path d="M92 78L108 58L128 74L148 58L164 78L154 90H102L92 78Z" fill="url(#wg-gold)" opacity="0.95"/>
+  <!-- Stylized W + Voice Wave Emblem -->
+  <path d="M52 104L78 188L106 132L128 168L150 132L178 188L204 104" stroke="url(#wg-primary)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Center Live Mic Pulse Dot -->
+  <circle cx="128" cy="112" r="10" fill="#22d3ee"/>
+  <circle cx="128" cy="112" r="18" stroke="#22d3ee" stroke-width="3" opacity="0.4"/>
+</svg>
